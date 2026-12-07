@@ -39,6 +39,11 @@ WEEKLY_REPORT_REQUIRED_VALUES = (
     ("weekly_report", "enabled"),
     ("weekly_report", "recipients"),
 )
+WEEKLY_REPORT_TEST_REQUIRED_VALUES = WEEKLY_REPORT_REQUIRED_VALUES + (
+    ("test", "enabled"),
+    ("test", "redirect_all_mail"),
+    ("test", "recipients"),
+)
 ENVIRONMENT_OVERRIDES = {
     "SMTP_HOST": ("smtp", "host"),
     "SMTP_PORT": ("smtp", "port"),
@@ -84,6 +89,7 @@ def validate_for_mode(
         "birthday-test",
         "birthday-send-test",
         "weekly-report",
+        "weekly-report-test",
         "production",
     }
     if mode not in supported_modes:
@@ -96,6 +102,8 @@ def validate_for_mode(
         required_values += TEST_SEND_REQUIRED_VALUES
     if mode == "weekly-report":
         required_values += WEEKLY_REPORT_REQUIRED_VALUES
+    if mode == "weekly-report-test":
+        required_values += WEEKLY_REPORT_TEST_REQUIRED_VALUES
 
     missing = []
     for section, key in required_values:
@@ -106,7 +114,7 @@ def validate_for_mode(
 
     active_environment = os.environ if environment is None else environment
     environment_keys = [("webling", "api_key_env")]
-    if mode in {"birthday-send-test", "weekly-report", "production"}:
+    if mode in {"birthday-send-test", "weekly-report", "weekly-report-test", "production"}:
         environment_keys.extend(
             [("smtp", "username_env"), ("smtp", "password_env")]
         )

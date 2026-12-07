@@ -128,3 +128,41 @@ weekly_report:
     config = load_config(config_file, environment=environment)
 
     validate_for_mode(config, "weekly-report", environment=environment)
+
+
+def test_weekly_report_test_validation_requires_test_redirect(tmp_path) -> None:
+    config_file = tmp_path / "config.yml"
+    config_file.write_text(
+        """
+webling:
+  url: "https://verein.webling.ch"
+  api_key_env: "WEBLING_API_KEY"
+smtp:
+  host: "smtp.example.org"
+  port: 587
+  username_env: "SMTP_USERNAME"
+  password_env: "SMTP_PASSWORD"
+weekly_report:
+  enabled: true
+  recipients:
+    - "vorstand@example.org"
+test:
+  enabled: true
+  redirect_all_mail: true
+  recipients:
+    - "test@example.org"
+""",
+        encoding="utf-8",
+    )
+    environment = {
+        "WEBLING_API_KEY": "test-key",
+        "SMTP_USERNAME": "mailer",
+        "SMTP_PASSWORD": "secret",
+    }
+    config = load_config(config_file, environment=environment)
+
+    validate_for_mode(config, "weekly-report-test", environment=environment)
+
+    del config["test"]["recipients"]
+    with pytest.raises(ConfigurationError, match="test.recipients"):
+        validate_for_mode(config, "weekly-report-test", environment=environment)

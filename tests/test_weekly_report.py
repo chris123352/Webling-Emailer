@@ -16,7 +16,7 @@ def test_next_week_starts_on_monday_after_a_sunday() -> None:
     assert week_end == date(2026, 9, 27)
 
 
-def test_report_collects_birthdays_and_membership_anniversaries_for_next_week() -> None:
+def test_report_collects_birthdays_but_not_membership_anniversaries() -> None:
     members = [
         _member(1, Geburtstag="1990-09-22"),
         _member(2, Eintrittsdatum="2016-09-25"),
@@ -26,9 +26,9 @@ def test_report_collects_birthdays_and_membership_anniversaries_for_next_week() 
     report = find_next_week_events(members, reference_date=date(2026, 9, 20))
 
     assert [(event.date, event.years) for event in report.birthdays] == [(date(2026, 9, 22), 36)]
-    assert [(event.date, event.years) for event in report.anniversaries] == [
-        (date(2026, 9, 25), 10)
-    ]
+    text_body, _ = render_weekly_report(report)
+    assert "25.09.2026" not in text_body
+    assert "Jubiläen" not in text_body
 
 
 def test_report_explicitly_says_when_nothing_is_upcoming() -> None:
@@ -36,8 +36,8 @@ def test_report_explicitly_says_when_nothing_is_upcoming() -> None:
 
     text_body, html_body = render_weekly_report(report)
 
-    assert "keine Geburtstage und Jubiläen" in text_body
-    assert "keine Geburtstage und Jubiläen" in html_body
+    assert "keine Geburtstage" in text_body
+    assert "keine Geburtstage" in html_body
 
 
 def test_report_renders_event_details() -> None:
@@ -46,7 +46,8 @@ def test_report_renders_event_details() -> None:
         reference_date=date(2026, 9, 20),
     )
 
-    text_body, _ = render_weekly_report(report)
+    text_body, html_body = render_weekly_report(report)
 
     assert "22.09.2026: Lea Muster wird 36 Jahre" in text_body
-    assert "25.09.2026: Lea Muster feiert 10 Jahre Mitglied" in text_body
+    assert "25.09.2026" not in text_body
+    assert "25.09.2026" not in html_body

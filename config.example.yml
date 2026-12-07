@@ -17,13 +17,13 @@ admin:
 weekly_report:
   enabled: true
   recipients:
-    - "C.Dorn1@gmx.de"
     - "vorstand@ssv-schmidhausen.de"
 
 test:
   enabled: true
   redirect_all_mail: true
-  recipients: []
+  recipients:
+    - "c.dorn1@gmx.de"
 
 logging:
   level: "INFO"

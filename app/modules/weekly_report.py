@@ -28,12 +28,11 @@ class WeeklyReport:
     week_start: date
     week_end: date
     birthdays: tuple[UpcomingEvent, ...]
-    anniversaries: tuple[UpcomingEvent, ...]
 
     @property
     def has_events(self) -> bool:
-        """Return whether the upcoming week contains any relevant events."""
-        return bool(self.birthdays or self.anniversaries)
+        """Return whether the upcoming week contains any birthdays."""
+        return bool(self.birthdays)
 
 
 def get_next_week_report(client: WeblingClient, reference_date: date | None = None) -> WeeklyReport:
@@ -44,10 +43,9 @@ def get_next_week_report(client: WeblingClient, reference_date: date | None = No
 def find_next_week_events(
     members: list[dict[str, Any]], reference_date: date | None = None
 ) -> WeeklyReport:
-    """Collect next week's birthdays and membership anniversaries from member data."""
+    """Collect next week's birthdays from Webling member data."""
     week_start, week_end = next_week_range(reference_date or date.today())
     birthdays: list[UpcomingEvent] = []
-    anniversaries: list[UpcomingEvent] = []
 
     for member in members:
         properties = member.get("properties")
@@ -57,7 +55,6 @@ def find_next_week_events(
         member_id = member.get("id") if isinstance(member.get("id"), int) else None
         name = _member_name(properties)
         birthday = _parse_date(properties.get("Geburtstag"))
-        entry_date = _parse_date(properties.get("Eintrittsdatum") or properties.get("Eintritt"))
 
         if birthday:
             event_date = _anniversary_in_week(birthday, week_start, week_end)
@@ -71,25 +68,10 @@ def find_next_week_events(
                     )
                 )
 
-        if entry_date:
-            event_date = _anniversary_in_week(entry_date, week_start, week_end)
-            if event_date:
-                membership_years = event_date.year - entry_date.year
-                if membership_years > 0:
-                    anniversaries.append(
-                        UpcomingEvent(
-                            date=event_date,
-                            member_id=member_id,
-                            name=name,
-                            years=membership_years,
-                        )
-                    )
-
     return WeeklyReport(
         week_start=week_start,
         week_end=week_end,
         birthdays=tuple(sorted(birthdays, key=_event_sort_key)),
-        anniversaries=tuple(sorted(anniversaries, key=_event_sort_key)),
     )
 
 
@@ -106,24 +88,24 @@ def render_weekly_report(report: WeeklyReport) -> tuple[str, str]:
     intro = f"Hier sind die wichtigen Informationen für die kommende Woche ({period})."
 
     if not report.has_events:
-        text = f"{intro}\n\nIn der kommenden Woche fallen keine Geburtstage und Jubiläen an."
+        text = f"{intro}\n\nIn der kommenden Woche stehen keine Geburtstage an."
         html_body = (
             "<p>"
             f"{html.escape(intro)}"
-            "</p><p>In der kommenden Woche fallen keine Geburtstage und Jubiläen an.</p>"
+            "</p><p>In der kommenden Woche stehen keine Geburtstage an.</p>"
         )
         return text, html_body
 
-    text_sections = [intro, _text_section("Geburtstage", report.birthdays, "wird", "Jahre")]
-    text_sections.append(
-        _text_section("Jubiläen", report.anniversaries, "feiert", "Jahre Mitglied")
+    text = "\n\n".join(
+        [intro, _text_section("Geburtstage", report.birthdays, "wird", "Jahre")]
     )
-    html_sections = [f"<p>{html.escape(intro)}</p>"]
-    html_sections.append(_html_section("Geburtstage", report.birthdays, "wird", "Jahre"))
-    html_sections.append(
-        _html_section("Jubiläen", report.anniversaries, "feiert", "Jahre Mitglied")
+    html_body = "\n".join(
+        [
+            f"<p>{html.escape(intro)}</p>",
+            _html_section("Geburtstage", report.birthdays, "wird", "Jahre"),
+        ]
     )
-    return "\n\n".join(text_sections), "\n".join(html_sections)
+    return text, html_body
 
 
 def _text_section(

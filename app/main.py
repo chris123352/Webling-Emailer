@@ -36,9 +36,10 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
             "birthday-test",
             "birthday-send-test",
             "weekly-report",
+            "weekly-report-test",
             "production",
         ),
-        help="weekly-report sendet eine feste Wochenübersicht nur an die konfigurierten Admins",
+        help="weekly-report-test leitet den Wochenbericht ausschließlich an Testempfänger um",
     )
     return parser.parse_args(args)
 
@@ -71,7 +72,13 @@ def main(args: list[str] | None = None) -> int:
         ", ".join(enabled_modules) if enabled_modules else "keine",
     )
 
-    if arguments.mode in {"diagnostic", "birthday-test", "birthday-send-test", "weekly-report"}:
+    if arguments.mode in {
+        "diagnostic",
+        "birthday-test",
+        "birthday-send-test",
+        "weekly-report",
+        "weekly-report-test",
+    }:
         webling_config = config["webling"]
         try:
             client = WeblingClient(
@@ -103,7 +110,10 @@ def main(args: list[str] | None = None) -> int:
                 return 1
         else:
             try:
-                _send_weekly_report(weekly_report, config, logger)
+                if arguments.mode == "weekly-report-test":
+                    _send_weekly_report_test(weekly_report, config, logger)
+                else:
+                    _send_weekly_report(weekly_report, config, logger)
             except MailError as error:
                 logger.error("Systemstatus: Wochenbericht fehlgeschlagen: %s", error)
                 return 1
@@ -167,6 +177,35 @@ def _send_weekly_report(weekly_report, config, logger: logging.Logger) -> None:
     )
     actual_recipients = sender.send(subject=subject, text_body=text_body, html_body=html_body)
     logger.info("Wochenbericht an Admin-Empfänger versendet: %s", ", ".join(actual_recipients))
+
+
+def _send_weekly_report_test(weekly_report, config, logger: logging.Logger) -> None:
+    """Send a report only through the configured test-recipient redirect."""
+    weekly_config = config["weekly_report"]
+    if not weekly_config.get("enabled"):
+        raise MailConfigurationError("weekly_report.enabled ist nicht aktiviert.")
+    recipients = weekly_config.get("recipients", [])
+    if not isinstance(recipients, list):
+        raise MailConfigurationError("weekly_report.recipients muss eine Liste sein.")
+
+    smtp_settings = SMTPSettings.from_config(config["smtp"])
+    test_settings = MailTestSettings.from_config(config["test"])
+    sender = MailSender(smtp_settings, test_settings)
+    text_body, html_body = render_weekly_report(weekly_report)
+    subject = (
+        "TEST – SSV Schmidhausen: Wichtige Termine für "
+        f"{weekly_report.week_start:%d.%m.}–{weekly_report.week_end:%d.%m.%Y}"
+    )
+    delivery = sender.send(
+        original_recipient=", ".join(str(item) for item in recipients),
+        subject=subject,
+        text_body=text_body,
+        html_body=html_body,
+    )
+    logger.info(
+        "Wochenbericht-Testmail versendet. Testempfänger: %s",
+        ", ".join(delivery.actual_recipients),
+    )
 
 
 if __name__ == "__main__":

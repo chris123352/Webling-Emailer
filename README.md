@@ -52,13 +52,25 @@ Text-E-Mails. Der Modus startet nur mit aktivierter Umleitung und leitet jede Na
 `test.recipients` um. Die ursprüngliche Empfängeradresse erscheint ausschließlich im Log;
 ein Produktivversand ist nicht implementiert.
 
-## Wöchentlicher Vorstandsbericht
+## Wöchentlicher Geburtstagsbericht
 
-Der Workflow startet sonntags um 08:00 Uhr (Europe/Berlin) den Modus
-`python -m app.main weekly-report`. Dieser versendet eine einzige HTML- und Text-E-Mail an die
-fest hinterlegten Empfänger unter `weekly_report.recipients` mit allen Geburtstagen und
-Mitgliedsjubiläen von Montag bis Sonntag der folgenden Woche. Auch ohne Treffer wird ein
-Bericht mit dem Hinweis versendet, dass nichts ansteht. Mitglieder erhalten dabei nie eine Mail.
+Der GitHub-Workflow läuft sonntags gegen 07:00 Uhr (Europe/Berlin). Da GitHub Actions keine
+Zeitzonen in Cron-Ausdrücken unterstützt, prüft der Workflow zwei UTC-Zeitfenster und führt den
+Versand nur am Sonntag um 07 Uhr deutscher Ortszeit aus. Die Sommer- und Winterzeit wird damit
+berücksichtigt; GitHub kann den tatsächlichen Start trotzdem verzögern.
+
+Der geplante Modus `python -m app.main weekly-report` liest die Mitglieder direkt über die
+Webling-API und sendet eine HTML- und Text-E-Mail ausschließlich an
+`weekly_report.recipients` (in der Vorlage `vorstand@ssv-schmidhausen.de`). Sie enthält die
+Geburtstage von Montag bis Sonntag der kommenden Woche. Auch wenn keine Geburtstage anstehen,
+wird ein entsprechender Hinweis verschickt. Mitgliedsjubiläen und Mails an Mitglieder sind nicht
+Bestandteil dieses Berichts.
+
+Ein manueller Workflow-Start ist standardmäßig auf `weekly-report-test` gestellt und leitet
+die Nachricht ausschließlich an `test.recipients` um (in der Vorlage
+`c.dorn1@gmx.de`). Erst durch die bewusste Auswahl von `weekly-report` wird manuell an die
+Vorstandsempfänger versendet. Lokal lässt sich der Testmodus mit
+`python -m app.main weekly-report-test` starten.
 
 Tests und Code-Checks:
 

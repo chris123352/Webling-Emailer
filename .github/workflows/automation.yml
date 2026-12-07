@@ -2,10 +2,19 @@ name: Webling Automation
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Test mail or production weekly report
+        required: true
+        type: choice
+        options:
+          - weekly-report-test
+          - weekly-report
+        default: weekly-report-test
   schedule:
     # Both UTC slots are needed because GitHub Actions cron does not support time zones.
+    - cron: "0 5 * * 0"
     - cron: "0 6 * * 0"
-    - cron: "0 7 * * 0"
 
 jobs:
   automation:
@@ -24,7 +33,7 @@ jobs:
         id: schedule
         shell: bash
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && { [ "$(TZ=Europe/Berlin date +%u)" != "7" ] || [ "$(TZ=Europe/Berlin date +%H)" != "08" ]; }; then
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ "$(TZ=Europe/Berlin date +%u)" != "7" ] || [ "$(TZ=Europe/Berlin date +%H)" != "07" ]; }; then
             echo "should_run=false" >> "$GITHUB_OUTPUT"
           else
             echo "should_run=true" >> "$GITHUB_OUTPUT"
@@ -41,6 +50,7 @@ jobs:
       - name: Wochenbericht ausführen
         if: steps.schedule.outputs.should_run == 'true'
         env:
+          REPORT_MODE: ${{ github.event_name == 'schedule' && 'weekly-report' || inputs.mode }}
           WEBLING_API_KEY: ${{ secrets.WEBLING_API_KEY }}
           WEBLING_URL: ${{ secrets.WEBLING_URL }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
@@ -49,4 +59,4 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SMTP_FROM_ADDRESS: ${{ secrets.SMTP_FROM_ADDRESS }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
-        run: python -m app.main weekly-report
+        run: python -m app.main "$REPORT_MODE"
