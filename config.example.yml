@@ -17,13 +17,14 @@ admin:
 weekly_report:
   enabled: true
   recipients:
-    - "vorstand@ssv-schmidhausen.de"
+    - "michael.pichl@ssv-schmidhausen.de"
+    - "christian.dorn@ssv-schmidhausen.de"
 
 test:
   enabled: true
   redirect_all_mail: true
   recipients:
-    - "c.dorn1@gmx.de"
+    - "christian.dorn@ssv-schmidhausen.de"
 
 logging:
   level: "INFO"
