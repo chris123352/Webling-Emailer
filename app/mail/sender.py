@@ -192,7 +192,8 @@ def _send_message(
                 to_addrs=list(recipients),
             )
     except (OSError, smtplib.SMTPException) as error:
-        raise MailSendError("SMTP-Versand ist fehlgeschlagen.") from error
+        error_type = type(error).__name__
+        raise MailSendError(f"SMTP-Versand ist fehlgeschlagen ({error_type}).") from error
 
 
 def render_birthday_templates(first_name: str, last_name: str, age: int) -> tuple[str, str]:

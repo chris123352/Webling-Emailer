@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import smtplib
 from unittest.mock import MagicMock
 
 import pytest
@@ -8,6 +9,7 @@ from app.mail.sender import (
     AdminReportSender,
     MailConfigurationError,
     MailSender,
+    MailSendError,
     MailTestSettings,
     SMTPSettings,
     render_birthday_templates,
@@ -71,3 +73,16 @@ def test_admin_report_sender_sends_only_to_configured_recipients() -> None:
 
     assert recipients == ("admin@example.org",)
     assert smtp.send_message.call_args.kwargs["to_addrs"] == ["admin@example.org"]
+
+
+def test_smtp_failure_reports_exception_type_without_server_details() -> None:
+    smtp = MagicMock()
+    smtp.login.side_effect = smtplib.SMTPAuthenticationError(535, b"credentials rejected")
+    smtp_factory = MagicMock()
+    smtp_factory.return_value.__enter__.return_value = smtp
+    sender = AdminReportSender(_smtp_settings(), ("admin@example.org",), smtp_factory=smtp_factory)
+
+    with pytest.raises(MailSendError, match="SMTPAuthenticationError") as error:
+        sender.send(subject="Wochenbericht", text_body="Text", html_body="<p>HTML</p>")
+
+    assert "credentials rejected" not in str(error.value)
